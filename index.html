@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Math Master AI</title>
+    <style>
+        :root { --primary: #4A90E2; --secondary: #28a745; --bg: #f0f4f8; }
+        body { font-family: 'Segoe UI', sans-serif; text-align: center; background: var(--bg); padding: 15px; }
+        .container { max-width: 500px; margin: auto; background: white; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .btn { display: block; width: 100%; margin: 10px 0; padding: 18px; font-size: 18px; border: none; border-radius: 12px; cursor: pointer; color: white; font-weight: bold; }
+        .topic-btn { background: var(--primary); }
+        .learn-btn { background: var(--secondary); }
+        .back-btn { background: #6c757d; }
+        .opt-btn { background: white; color: #333; border: 2px solid #eee; margin: 8px 0; font-size: 18px; }
+        .hidden { display: none !important; }
+        .explanation { background: #fff3cd; padding: 20px; border-radius: 12px; text-align: left; margin-top: 20px; border: 1px solid #ffeeba; }
+        #table-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-height: 250px; overflow-y: auto; padding: 10px; border: 1px solid #ddd; margin-bottom: 10px; }
+        .table-num { padding: 8px; background: var(--primary); color: white; border-radius: 5px; cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="main-menu">
+        <h1>Math Master AI</h1>
+        <button class="btn topic-btn" onclick="openMenu('topic-menu')">✍️ Start Quiz</button>
+        <button class="btn learn-btn" onclick="openMenu('learn-menu')">📖 Learn Tables 1-100</button>
+    </div>
+
+    <div id="topic-menu" class="hidden">
+        <h1>Select Topic</h1>
+        <button class="btn topic-btn" onclick="pickTopic('addition')">➕ Addition</button>
+        <button class="btn topic-btn" onclick="pickTopic('subtraction')">➖ Subtraction</button>
+        <button class="btn topic-btn" onclick="pickTopic('multiplication')">✖️ Multiplication</button>
+        <button class="btn topic-btn" onclick="pickTopic('division')">➗ Division</button>
+        <button class="btn topic-btn" onclick="pickTopic('bodmas')">🔢 BODMAS</button>
+        <button class="btn topic-btn" onclick="pickTopic('tables')">📊 Tables Quiz</button>
+        <button class="btn back-btn" onclick="openMenu('main-menu')">← Main Menu</button>
+    </div>
+
+    <div id="learn-menu" class="hidden">
+        <h1>Tables 1 to 100</h1>
+        <div id="table-display" class="explanation hidden" style="text-align:center; font-size:1.2rem;"></div>
+        <div id="table-grid"></div>
+        <button class="btn back-btn" onclick="openMenu('main-menu')">← Back</button>
+    </div>
+
+    <div id="grade-menu" class="hidden">
+        <h2 id="current-label" style="text-transform: uppercase;"></h2>
+        <button class="btn topic-btn" onclick="pickGrade(1)">Grade 1-2</button>
+        <button class="btn topic-btn" onclick="pickGrade(3)">Grade 3-4</button>
+        <button class="btn topic-btn" onclick="pickGrade(5)">Grade 5+</button>
+        <button class="btn back-btn" onclick="openMenu('topic-menu')">← Back</button>
+    </div>
+
+    <div id="quiz-area" class="hidden">
+        <div style="text-align: right; font-weight: bold; margin-bottom: 10px;" id="score-label">Score: 0</div>
+        <div id="game-content"></div>
+        <div id="feedback-area"></div>
+        <button class="btn back-btn" onclick="openMenu('topic-menu')">← Exit Quiz</button>
+    </div>
+</div>
+
+<script src="questions.js"></script>
+<script>
+let score = 0;
+let selTopic = "";
+let selGrade = 0;
+let currentQ = null;
+
+// Initialize Table Grid 1-100
+const grid = document.getElementById('table-grid');
+for (let i = 1; i <= 100; i++) {
+    let div = document.createElement('div');
+    div.className = 'table-num';
+    div.innerText = i;
+    div.onclick = () => {
+        let display = document.getElementById('table-display');
+        display.classList.remove('hidden');
+        let html = `<b>Table of ${i}</b><br>`;
+        for (let j = 1; j <= 10; j++) html += `${i} × ${j} = ${i*j}<br>`;
+        display.innerHTML = html;
+    };
+    grid.appendChild(div);
+}
+
+function openMenu(id) {
+    document.querySelectorAll('.container > div').forEach(d => d.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+}
+
+function pickTopic(t) {
+    selTopic = t;
+    document.getElementById('current-label').innerText = t;
+    openMenu('grade-menu');
+}
+
+function pickGrade(g) {
+    selGrade = g;
+    score = 0;
+    document.getElementById('score-label').innerText = "Score: 0";
+    openMenu('quiz-area');
+    nextQuestion();
+}
+
+function nextQuestion() {
+    document.getElementById('feedback-area').innerHTML = "";
+    currentQ = getNewQuestion(selTopic, selGrade);
+    render(currentQ);
+}
+
+function render(q) {
+    const cont = document.getElementById('game-content');
+    cont.innerHTML = `<h2>${q.qText}</h2>`;
+    q.options.forEach(opt => {
+        let b = document.createElement('button');
+        b.className = "btn opt-btn";
+        b.innerText = opt;
+        b.onclick = () => {
+            if (String(opt) === String(q.ans)) {
+                score += 10;
+                document.getElementById('score-label').innerText = "Score: " + score;
+                document.getElementById('feedback-area').innerHTML = "<b style='color:green'>✅ Correct!</b>";
+                setTimeout(nextQuestion, 800);
+            } else {
+                document.getElementById('feedback-area').innerHTML = `
+                    <div class='explanation'>❌ Incorrect. Answer is ${q.ans}.<br><b>Tip:</b> ${q.hint}</div>
+                    <button class='btn topic-btn' style="margin-top:10px;" onclick='nextQuestion()'>Next Question</button>`;
+            }
+        };
+        cont.appendChild(b);
+    });
+}
+</script>
+</body>
+</html>
